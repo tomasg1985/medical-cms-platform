@@ -91,3 +91,25 @@ def client():
         app.dependency_overrides.pop(get_db, None)
         transaction.rollback()
         connection.close()
+
+
+@pytest.fixture
+def db_session():
+    connection = test_engine.connect()
+    transaction = connection.begin()
+
+    TestSessionLocal = sessionmaker(
+        bind=connection,
+        autoflush=False,
+        autocommit=False,
+        join_transaction_mode="create_savepoint",
+    )
+
+    db = TestSessionLocal()
+
+    try:
+        yield db
+    finally:
+        db.close()
+        transaction.rollback()
+        connection.close()

@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from app.models.role_model import Role
     from app.models.audit_logs_model import AuditLog
     from app.models.system_logs_model import SystemLog
+    from app.models.user_credential_model import UserCredential
 
 class User(Base):
     __tablename__ = "users"
@@ -27,25 +28,29 @@ class User(Base):
     professional: Mapped["Professional"] = relationship(
             back_populates="user"
         )
-    
+
     patient: Mapped["Patient"] = relationship(
         back_populates="user"
     )
-    
+
     clinics: Mapped[list["Clinic"]] = relationship(
         secondary="user_clinics",
         back_populates="users"
     )
-    
+
     roles: Mapped[list["Role"]] =relationship(
         secondary="user_roles",
         back_populates="users"
     )
-    
+
     audit_logs: Mapped[list["AuditLog"]] = relationship(
         back_populates="user"
     )
-    
+
     system_logs: Mapped[list["SystemLog"]] = relationship(
+        back_populates="user"
+    )
+
+    user_credential: Mapped["UserCredential"] = relationship(
         back_populates="user"
     )
