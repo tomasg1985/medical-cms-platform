@@ -7330,3 +7330,1164 @@ También queda pendiente para una etapa posterior definir reglas más avanzadas 
 ### Próximo paso
 
 Realizar commit y push del bloque Appointment a `develop` y continuar con el siguiente módulo del proyecto.
+
+
+---
+
+# ANEXO DE CONTINUIDAD — ACTUALIZACIÓN INTEGRAL AL 2026-11-29
+
+> **Importante: este anexo complementa el HANDOFF histórico; no lo reemplaza.**
+>
+> Todo el contenido anterior a este encabezado se conserva íntegro como registro histórico del proyecto. Las secciones siguientes agregan avances y decisiones posteriores, y señalan expresamente cuándo un dato procede de una conversación, de un documento estratégico, de una ejecución reportada o de una auditoría estática. Si una sección histórica y este anexo parecen diferir, no se debe borrar ninguna de las dos: hay que revisar la fecha y el contexto de cada decisión antes de modificar código o documentación.
+
+## A. Cómo leer y mantener este HANDOFF
+
+Este documento tiene dos capas:
+
+1. **Historial original:** las 7.332 líneas anteriores a este anexo. Se preservan para mantener el recorrido completo, decisiones técnicas, errores resueltos, explicaciones y aprendizaje.
+2. **Actualización acumulativa:** este anexo. Resume el estado más reciente conocido y agrega decisiones posteriores sin eliminar el detalle histórico.
+
+A partir de esta versión, las actualizaciones futuras deben agregarse como nuevos anexos fechados o como cambios puntuales acordados, sin eliminar el historial. Cuando un dato antiguo quede superado, se debe indicar qué decisión posterior lo reemplaza y desde cuándo, no borrar silenciosamente el registro anterior.
+
+### Fuentes consideradas para esta actualización
+
+- HANDOFF histórico aportado nuevamente por el usuario (versión con actualización indicada como 2026-08-13 y 7.332 líneas).
+- Conversación histórica del proyecto exportada a PDF.
+- Historial de desarrollo exportado a PDF.
+- Plan Estratégico de Producto: Medical CMS Platform.
+- Información de las conversaciones recientes sobre `UserCredential`, Argon2id, migraciones, pruebas, Git y decisiones de seguridad.
+
+Los documentos exportados contienen contexto de distintas fechas. Las ideas de producto y propuestas estratégicas no deben interpretarse automáticamente como funcionalidades implementadas.
+
+---
+
+## B. Estado general más reciente conocido
+
+**Fecha de corte documental:** 2026-11-29  
+**Proyecto:** Medical CMS Platform  
+**Rama de trabajo reportada:** `develop`  
+**Último commit reportado:** `916b5`  
+**Mensaje:** `feat(auth): Agregadas las credenciales de usuario con Argon2id`
+
+El usuario confirmó que el commit `916b5` fue subido a GitHub. Al retomar, verificar el estado real del repositorio con `git status` y `git log`; no asumir que el árbol de trabajo está limpio ni que no existen cambios locales posteriores.
+
+### Resumen de situación
+
+- Se mantiene el backend con FastAPI, SQLAlchemy 2.0, Psycopg 3, Alembic y PostgreSQL 17.
+- El historial documenta el desarrollo de Clinic, Patient, la asociación Patient–Clinic, Professional, especialidades/disponibilidad y Appointment.
+- Se agregó `UserCredential` como entidad separada de `User`.
+- El hash de contraseñas utiliza Argon2id.
+- La migración `c23e62bd046b` se aplicó a la base estable `medical_cms` y se verificó en Alembic head, según la ejecución reportada.
+- Se informó una ejecución de 3 pruebas específicas de credenciales aprobadas y una suite completa de 37 pruebas aprobadas.
+- La autenticación completa aún no está terminada: Authentication Service, login, JWT, dependencia de usuario autenticado, autorización efectiva y aislamiento multi-clínica siguen pendientes.
+- La arquitectura de roles y competencias está definida parcialmente a nivel de decisiones de producto, pero requiere traducirse a un modelo técnico validado antes de implementarse.
+- La auditoría técnica del ZIP del 2026-10-29 es una línea base histórica; sus hallazgos deben revalidarse contra el repositorio actual.
+
+---
+
+## C. Visión de producto y modelo comercial SaaS modular
+
+### C.1. Modelo de negocio acordado como dirección estratégica
+
+El producto se plantea como un **SaaS médico modular**:
+
+- Un Core base con las funciones esenciales para que un consultorio o clínica pequeña pueda operar.
+- Módulos adicionales contratables individualmente, según las necesidades de cada organización.
+- Una vitrina comercial web que presente los módulos disponibles o planificados.
+- Desarrollo de módulos avanzados priorizado por demanda comercial validada, evitando construir anticipadamente funcionalidades costosas sin evidencia de interés.
+- Posibilidad futura de incorporar al Core las funcionalidades que demuestren alta adopción y valor generalizado.
+
+La idea de comercialización modular es una estrategia de producto y negocio. No implica que ya exista un marketplace, un instalador de módulos, un sistema de licencias o un mecanismo técnico de activación/desactivación.
+
+### C.2. Core base propuesto
+
+El Core debe concentrarse en:
+
+1. Gestión de usuarios, roles y acceso multi-clínica.
+2. Gestión de clínicas y centros.
+3. Gestión básica de profesionales y especialidades.
+4. Ficha demográfica del paciente.
+5. Relación de pacientes con clínicas.
+6. Agenda profesional y disponibilidad.
+7. Creación, consulta, reprogramación y cancelación de turnos.
+8. Registro clínico mínimo asociado a la consulta/turno, de acuerdo con el alcance legal y funcional que se defina.
+9. Historial cronológico de turnos y consultas, sujeto a la implementación efectiva del registro clínico.
+10. Seguridad, autorización, aislamiento de datos y auditoría como capacidades transversales, no como extras opcionales.
+
+El documento estratégico describe `appointments.consulting_reason` como un registro clínico mínimo de texto libre asociado a la cita. Antes de tratarlo como historia clínica suficiente o cumplimiento normativo, debe revisarse el modelo real, la semántica del campo y los requisitos legales aplicables.
+
+### C.3. Catálogo estratégico de 17 módulos de pago
+
+El catálogo fue desarrollado como propuesta comercial. Los módulos son ideas de producto; no se consideran implementados por aparecer en este listado.
+
+| N.º | Módulo | Alcance funcional propuesto |
+|---:|---|---|
+| 1 | Historia Clínica Electrónica Estructurada / HC Avanzada | Evoluciones configurables por especialidad, plantillas clínicas y estructura SOAP; incluye necesidades específicas como odontograma o curvas pediátricas, según alcance. |
+| 2 | Portal del Paciente / Autogestión de Turnos | Portal con marca de la clínica, registro/autogestión, búsqueda de profesionales, consulta de disponibilidad y reserva de turnos. |
+| 3 | Automatización de Notificaciones (WhatsApp y Email) | Confirmaciones, recordatorios previos, avisos de cambios y acciones de confirmación/cancelación para reducir ausentismo. |
+| 4 | Caja, Facturación e Integración con Obras Sociales | Ingresos y egresos, cierres de caja, facturación y gestión de prestaciones/liquidaciones vinculadas a financiadores. |
+| 5 | Telemedicina Integrada | Atención remota mediante videollamada segura y herramientas de consulta a distancia. |
+| 6 | Plantillas de Consentimiento Informado y Firma Digital | Generación de documentos por práctica/tratamiento y firma desde dispositivos o mecanismos de firma aprobados. |
+| 7 | Gestión de Internación y Camas | Ocupación de camas/salas, ingresos, altas y flujos de internación/enfermería. |
+| 8 | Integración con Equipos de Diagnóstico por Imagen (DICOM/PACS) | Acceso y visualización de estudios de imágenes médicas desde el entorno clínico. |
+| 9 | Inventario Avanzado de Insumos y Farmacia Clínica | Stock, alertas, compras y descuento de insumos utilizados en procedimientos. |
+| 10 | Trazabilidad de Recetas e Integración con Farmacias | Receta electrónica, códigos verificables y trazabilidad de dispensación mediante integraciones habilitadas. |
+| 11 | Business Intelligence (BI) y Tableros de Analítica Médica | Indicadores de operación, ausentismo, rentabilidad, espera y rendimiento de la clínica. |
+| 12 | Campañas de Salud y Fidelización (CRM Médico) | Segmentación de pacientes y campañas preventivas o de seguimiento por canales autorizados. |
+| 13 | Gestión de Proveedores y Cuentas por Pagar | Proveedores, facturas, órdenes de compra, vencimientos y compromisos de pago. |
+| 14 | Liquidación Avanzada de Honorarios Médicos | Reglas de porcentajes y liquidación por profesional, prestación, financiador y costos administrativos. |
+| 15 | Odontograma e Historial Dental Interactivo | Representación gráfica de piezas dentales y registro de hallazgos/tratamientos. |
+| 16 | Estética, Ficha Corporal y Marcación de Fotos | Fotografías clínicas, comparativas y anotaciones sobre imágenes para centros de estética o cirugía plástica. |
+| 17 | Integración con Motores de Pago y Débito Automático | Cobros recurrentes y pagos de planes o tratamientos mediante pasarelas habilitadas. |
+
+**Nota sobre numeración y clasificación:** el PDF del plan estratégico organiza los módulos en una matriz de complejidad y no muestra en el texto extraído todos los módulos con la misma presentación. La conversación histórica desarrolla explícitamente los 17 nombres anteriores. Se conserva esa lista como catálogo de ideas, sin asumir que el orden implica prioridad de desarrollo.
+
+### C.4. Estrategia de salida al mercado y roadmap comercial
+
+La estrategia se organiza en cuatro fases:
+
+**Fase 1 — Consolidación del Core y lanzamiento del MVP**
+- Completar el backend base.
+- Resolver autenticación JWT y autorización contextual.
+- Validar el acceso multi-clínica.
+- Consolidar agenda y turnos.
+- Mantener un registro clínico mínimo dentro del alcance definido.
+- Resultado buscado: producto base estable para consultorios y clínicas pequeñas.
+
+**Fase 2 — Vitrina comercial / Marketplace web**
+- Publicar la presentación de los 17 módulos en la web.
+- Incorporar llamadas a la acción como “Solicitar demostración” o “Consultar activación”.
+- Medir interés, solicitudes y oportunidades comerciales.
+- Esta fase sirve para validar demanda antes de desarrollar todos los módulos.
+
+**Fase 3 — Desarrollo bajo demanda financiada**
+- Priorizar módulos solicitados formalmente por clientes.
+- Evaluar alcance, costos, soporte, seguridad e integración.
+- Considerar contratación/financiación previa del desarrollo para reducir el riesgo de construir funciones sin demanda.
+
+**Fase 4 — Optimización del Core y modularización**
+- Analizar adopción y demanda real.
+- Evaluar qué funciones pasan a formar parte del Core.
+- Mantener como módulos premium las funciones especializadas o de alta complejidad.
+
+No se ha definido todavía pricing, paquetes comerciales definitivos, condiciones contractuales, SLA ni mecanismo técnico de instalación de add-ons.
+
+---
+
+## D. Decisiones de seguridad, identidad y roles agregadas al historial
+
+### D.1. Separación de entidades
+
+Se mantiene la separación conceptual:
+
+- `User`: identidad de acceso a la plataforma.
+- `UserCredential`: credenciales de autenticación.
+- `Professional`: perfil/relación profesional y datos de ejercicio.
+- `Patient`: perfil de paciente y datos clínicos/demográficos.
+
+Una persona puede desempeñar más de un papel en el sistema, pero eso no justifica mezclar las entidades ni otorgar permisos implícitos.
+
+### D.2. UserCredential y Argon2id: implementación reportada
+
+**Modelo:**
+`backend/app/models/user_credential_model.py`
+
+La entidad `UserCredential` tiene relación uno-a-uno con `User`, con `user_id` como clave foránea única. Se documentaron los campos:
+
+- `id`
+- `password_hash`
+- `password_changed_at`
+- `created_at`
+- `updated_at`
+- `user_id`
+
+**Hasher:**
+`backend/app/security/password_hasher.py`
+
+Operaciones reportadas:
+
+- `hash_password(password)`
+- `verify_password(password, hashed_password)`
+- `password_needs_rehash(hashed_password)`
+
+**Algoritmo:** Argon2id mediante `argon2-cffi==25.1.0`.
+
+Las contraseñas no deben almacenarse en texto plano. No crear criptografía propia ni cambiar el algoritmo sin evaluación y autorización.
+
+### D.3. Migración de credenciales
+
+Archivo:
+
+`backend/alembic/versions/c23e62bd046b_create_user_credentials.py`
+
+- Revision: `c23e62bd046b`
+- Down revision: `093b7c709426`
+- Crea la tabla `user_credentials`.
+- Su downgrade elimina la tabla nueva.
+
+Se reportó que la migración se aplicó a `medical_cms` y que Alembic quedó en `c23e62bd046b (head)`. Al retomar, comprobar con `alembic current --verbose`; no volver a aplicar la migración como si siguiera pendiente.
+
+### D.4. Pruebas y commit
+
+Pruebas reportadas:
+
+```text
+python -m pytest tests/test_user_credentials.py -v
+3 passed
+
+python -m pytest -q
+37 passed
+```
+
+Commit reportado:
+
+```text
+916b5
+feat(auth): Agregadas las credenciales de usuario con Argon2id
+```
+
+Archivos reportados en el commit:
+
+```text
+backend/app/models/__init__.py
+backend/app/models/user_model.py
+backend/app/models/user_credential_model.py
+backend/app/security/password_hasher.py
+backend/alembic/versions/c23e62bd046b_create_user_credentials.py
+backend/tests/conftest.py
+backend/tests/test_user_credentials.py
+backend/requirements.txt
+```
+
+El usuario confirmó posteriormente que el commit fue subido a GitHub.
+
+Archivo local que se mantuvo fuera del commit:
+
+```text
+audit_medical_cms_corregido.ps1
+```
+
+No agregarlo ni eliminarlo automáticamente.
+
+### D.5. Pendiente: autenticación completa
+
+La existencia de `UserCredential` y del hasher no significa que la autenticación esté terminada.
+
+Pendiente de diseñar e implementar:
+
+- Authentication Service.
+- Identificador de acceso y búsqueda de usuario.
+- Validación de estado de cuenta.
+- Verificación de contraseña.
+- Endpoint de login.
+- Emisión, validación y ciclo de vida de JWT.
+- Dependencia de usuario autenticado para las rutas.
+- Errores consistentes sin facilitar enumeración de usuarios.
+- Autorización por rol y permiso.
+- Contexto de organización/clínica.
+- Renovación/revocación de sesiones o tokens, según diseño.
+- Cambio y recuperación de contraseña.
+- Auditoría de eventos de autenticación.
+
+---
+
+## E. Decisiones funcionales y de autorización multi-clínica
+
+Estas decisiones provienen de conversaciones de diseño y deben conservarse como restricciones para el futuro modelo de autorización.
+
+### E.1. Usuario y múltiples clínicas
+
+- Un usuario puede tener relación con más de una clínica.
+- La autorización debe evaluar la clínica/organización de contexto.
+- La mera existencia de una asociación usuario-clínica no demuestra que una operación esté autorizada.
+- Las operaciones de lectura y escritura deben aplicar el mismo rigor de aislamiento.
+- Se debe evitar que un usuario acceda a información de otra clínica por manipulación de IDs o por consultas sin filtro contextual.
+
+### E.2. UserRoleClinic y múltiples roles
+
+- Se aprobó el concepto `UserRoleClinic` como asociación de roles de usuario dentro de una clínica.
+- Se aceptó que un usuario pueda tener múltiples roles dentro de una misma clínica, siempre con compatibilidad controlada.
+- Deben prevenirse combinaciones de roles incompatibles o conflictos de interés.
+- Los roles globales deben permanecer diferenciados de los roles asignados dentro de una clínica.
+- La estructura definitiva debe contrastarse con los modelos y migraciones actuales antes de implementarse.
+
+### E.3. Profesional que también es paciente
+
+- Una persona que ejerce como profesional puede también estar registrada como paciente.
+- El hecho de ser profesional no habilita a modificar su propio registro clínico.
+- Los contextos de portal de paciente y de trabajo profesional deben mantenerse separados.
+- Deben existir controles para impedir autoedición o manipulación de la propia historia clínica.
+
+### E.4. Auditoría y conflictos de interés
+
+- Un auditor puede auditar operaciones de otros usuarios en ambas clínicas.
+- No debe auditar operaciones en las que él mismo participó.
+- La regla aplica también cuando el conflicto se produce entre clínicas.
+- La auditoría debe ser trazable y no permitir que un usuario revise sus propias acciones como si fuera un tercero independiente.
+
+### E.5. Competencias profesionales y farmacéuticas
+
+- La competencia de profesional médico y la competencia de farmacéutico son distintas.
+- Un médico puede disponer de acceso de solo lectura al catálogo de medicamentos, según el alcance aprobado.
+- Las operaciones propias de farmacia deben corresponder al rol/competencia farmacéutica.
+- La combinación `medical_professional` + `pharmacist` solo debe permitirse si ambas especialidades/credenciales fueron verificadas.
+- Se debe bloquear el autodispensado: un profesional no debe dispensarse medicamentos a sí mismo.
+- Estas reglas requieren modelado explícito de credenciales, habilitaciones y permisos; no deben resolverse únicamente con nombres de rol.
+
+### E.6. Principios que deben guiar RBAC
+
+La autorización deberá considerar, como mínimo:
+
+```text
+Identidad autenticada
+    ↓
+Roles globales y roles dentro de la clínica
+    ↓
+Permisos efectivos y compatibilidad de roles
+    ↓
+Clínica / organización de contexto
+    ↓
+Relación del usuario con el recurso
+    ↓
+Conflictos de interés y reglas especiales
+    ↓
+Acción solicitada
+    ↓
+Permitir o denegar
+```
+
+La política por defecto debe ser denegar cuando no exista autorización explícita. No asumir que la arquitectura final de aislamiento multi-tenant ya está decidida.
+
+---
+
+## F. Reglas de datos, privacidad y seguridad clínica
+
+El documento estratégico establece como directrices obligatorias de diseño:
+
+### F.1. Cifrado de datos médicos en reposo
+
+- Evaluar cifrado simétrico de campos clínicos sensibles en la capa de servicios o mediante capacidades criptográficas de PostgreSQL.
+- El documento estratégico menciona `cryptography` o `pgcrypto` como alternativas posibles; no se ha aprobado todavía una implementación concreta.
+- No incorporar una dependencia ni cambiar el modelo de almacenamiento sin revisar gestión de claves, rotación, backups, recuperación, rendimiento y permisos.
+- No afirmar que los datos clínicos actuales están cifrados en reposo sin una verificación técnica.
+
+### F.2. Auditoría de accesos y modificaciones
+
+- En software médico no alcanza con registrar quién modificó un dato.
+- Se debe poder auditar quién visualizó datos clínicos.
+- Como mínimo, el diseño debe contemplar usuario, paciente/recurso, acción y marca temporal.
+- La auditoría debe protegerse contra modificación o eliminación no autorizada.
+- El mecanismo de auditoría inmutable y su implementación siguen pendientes de diseño y validación.
+
+### F.3. Manejo temporal
+
+El plan estratégico propone que los campos DateTime tengan soporte de zona horaria (`timezone=True`) y que el sistema normalice internamente a UTC. Esto debe verificarse modelo por modelo; no asumir que ya se aplica en todas las tablas.
+
+### F.4. Datos reales y normativa
+
+No utilizar datos médicos reales hasta haber revisado y validado controles de autenticación, autorización, aislamiento, auditoría, cifrado y protección de datos aplicables. Las obligaciones legales y regulatorias deben verificarse con fuentes oficiales vigentes cuando se implemente cada función.
+
+---
+
+## G. Ambientes, base de datos y protección de datos de desarrollo
+
+Se documentaron dos bases con propósitos separados:
+
+| Base | Propósito | Regla |
+|---|---|---|
+| `medical_cms_test` | Pruebas automatizadas y validaciones | Base autorizada para pruebas con DB. |
+| `medical_cms` | Base estable de desarrollo / MVP | No utilizar para pruebas experimentales. |
+
+Reglas obligatorias:
+
+1. Confirmar explícitamente la base objetivo antes de cualquier operación.
+2. Ejecutar pruebas con DB contra `medical_cms_test`.
+3. Validar cambios antes de evaluar su aplicación a `medical_cms`.
+4. Crear y verificar un backup antes de migraciones sobre la base estable.
+5. No ejecutar operaciones destructivas ni borrar/recrear bases sin autorización.
+6. No ejecutar `docker compose down -v`.
+7. No utilizar `Base.metadata.create_all()` como sustituto de Alembic en la base estable.
+8. No mostrar ni copiar secretos de `.env`.
+
+Backup reportado antes de la migración de credenciales:
+
+```text
+%USERPROFILE%\Desktop\medical_cms_pre_user_credentials.dump
+```
+
+Se reportó verificación mediante `pg_restore --list` con 316 entradas. Es un backup del estado previo a `user_credentials`; no sustituye backups nuevos.
+
+Particularidad del entorno de test reportada:
+- `tests/conftest.py` utiliza explícitamente `medical_cms_test`.
+- La fixture valida el nombre de la base conectada.
+- La base de test tenía tablas preexistentes y no tenía `alembic_version` al documentarse.
+- No ejecutar la cadena completa de Alembic, hacer `stamp` o cambiar su esquema de forma improvisada.
+
+---
+
+## H. Auditoría técnica del proyecto: línea base del 2026-10-29
+
+Se recibió un informe de diagnóstico estático elaborado sobre un ZIP del proyecto con fecha 2026-10-29. No fue una ejecución dinámica de la aplicación ni una prueba de penetración. Sus resultados deben revalidarse contra el repositorio actual.
+
+### H.1. Seguridad de rutas
+
+En el ZIP revisado se reportaron:
+- 108 handlers HTTP.
+- Ausencia de dependencias locales visibles de autenticación/usuario actual/rol/permiso en las firmas inspeccionadas.
+- Ausencia observada de middleware global de autenticación en el `main.py` analizado.
+
+Esto no demuestra el estado actual después de los cambios posteriores. Debe repetirse la auditoría con el branch actual.
+
+### H.2. Contratos Route → Service
+
+El análisis identificó 11 incompatibilidades de argumentos nombrados entre llamadas desde Routes y firmas de Services. Revalidar cada una en el código actual. No corregir con reemplazos masivos ni asumir que continúan presentes sin inspección.
+
+### H.3. Modelos y migraciones
+
+El análisis reportó:
+- 34 tablas declaradas en modelos frente a 31 operaciones `create_table` detectadas en migraciones.
+- Ausencia de creación explícita en la cadena analizada para `clinics`, `patients` y `professionals`.
+- Migración raíz que asumía tablas existentes y ejecutaba una actualización con `clinic_id = 1`.
+- Dos revisiones vacías (`upgrade()` sin operaciones).
+
+La prioridad es verificar si el esquema puede construirse de forma reproducible desde una base vacía y documentar una estrategia de migraciones consistente. No modificar el historial Alembic sin una estrategia aprobada.
+
+### H.4. Configuración y despliegue
+
+El ZIP inspeccionado también señaló:
+- `debug=True` como valor por defecto.
+- Parámetros de desarrollo en configuración.
+- Puerto PostgreSQL publicado y credenciales de desarrollo en el Compose revisado.
+- Frontend aún incompleto.
+- Directorio `api/v1` vacío mientras las rutas se encontraban en `routes/`.
+- Necesidad de mejorar instalación y pruebas reproducibles.
+
+No asumir que estos puntos continúan iguales: inspeccionar el estado actual antes de corregir.
+
+### H.5. Secuencia de revalidación
+
+1. Confirmar commit y branch actuales.
+2. Repetir inventario de rutas y dependencias de seguridad.
+3. Revisar contratos Route → Service.
+4. Comparar modelos ORM con la cadena Alembic.
+5. Verificar construcción de esquema desde cero en un entorno aislado autorizado.
+6. Añadir pruebas de rutas, autorización, aislamiento y migraciones.
+7. Revisar configuración de despliegue y secretos.
+8. Registrar hallazgos nuevos sin borrar este diagnóstico histórico.
+
+---
+
+## I. Estado funcional de módulos ya documentados
+
+Esta sección no reemplaza los detalles de implementación, ejemplos, explicaciones ni pruebas que se encuentran en el historial original. Solo consolida el estado más reciente conocido.
+
+| Área | Estado conocido |
+|---|---|
+| Clinic | CRUD documentado en el historial. Revalidar contra el repositorio actual antes de extenderlo. |
+| Patient | CRUD documentado. El campo `birth_date` se utiliza como fecha de nacimiento; se retiró el almacenamiento de edad calculada. |
+| Patient ↔ Clinic | Relación muchos-a-muchos documentada con validaciones de asociación. |
+| Professional | CRUD y reglas de relación documentados. |
+| Especialidades | Modelos y relaciones utilizados por la lógica de disponibilidad. |
+| ScheduleAvailability | Utilizada para determinar disponibilidad profesional según clínica, especialidad, día, vigencia, horario y estado. |
+| Appointment | Flujo funcional de creación, consulta, actualización, reprogramación, cancelación/eliminación y detección de conflictos documentado. |
+| User | Modelo existente en el proyecto; revisar código actual y relaciones antes de continuar. |
+| UserCredential | Incorporado y migrado según el bloque reciente. |
+| Argon2id | Hasher implementado y probado. |
+| Authentication Service | Pendiente. |
+| Login y JWT | Pendientes. |
+| Dependencia de usuario autenticado | Pendiente. |
+| RBAC contextual | Diseño parcialmente definido; implementación pendiente. |
+| Aislamiento multi-tenant verificable | Pendiente de decisión e implementación. |
+| Auditoría clínica inmutable | Pendiente de diseño e implementación. |
+| Frontend integrado | No considerar terminado sin verificación. |
+| Marketplace modular | Propuesta estratégica; no asumir implementación. |
+
+### I.1. Patient: precisión sobre edad
+
+La edad no debe almacenarse como dato fijo si puede derivarse de `birth_date`; cambia con el tiempo. El historial indica que el campo `birth_date` se incorporó y que se retiró la edad almacenada. Mantener esa decisión salvo que exista una necesidad de negocio justificada y aprobada.
+
+### I.2. PatientContact
+
+No está autorizado iniciar un CRUD de contactos de pacientes como próximo trabajo. Si reaparece esa necesidad, revisar primero el historial y pedir definición de alcance; no crear endpoints/modelos adicionales por inferencia.
+
+### I.3. Appointment: lógica funcional reportada
+
+La disponibilidad se determina en backend, no la selecciona el cliente enviando `schedule_availability_id`.
+
+Se utilizan:
+- profesional;
+- clínica;
+- especialidad;
+- día de la semana;
+- rango de vigencia;
+- horario;
+- estado activo.
+
+Reglas reportadas:
+- validar existencia de paciente, profesional, clínica y especialidad;
+- validar asociaciones profesional-clínica, profesional-especialidad y clínica-especialidad;
+- validar disponibilidad y duración;
+- detectar solapamientos;
+- los turnos cancelados no bloquean horarios;
+- un turno no entra en conflicto consigo mismo durante una actualización;
+- al cambiar fecha/hora se recalculan disponibilidad y duración;
+- un turno cancelado no puede modificarse.
+
+Se reportaron endpoints:
+```text
+POST   /appointments/
+GET    /appointments/
+GET    /appointments/{appointment_id}
+PUT    /appointments/{appointment_id}
+PATCH  /appointments/{appointment_id}
+DELETE /appointments/{appointment_id}
+```
+
+La auditoría histórica de cambios y las reglas avanzadas de estados/cancelaciones siguen como evolución futura. No confundir una actualización del registro con un historial de versiones.
+
+---
+
+## J. Metodología de trabajo y preferencias permanentes
+
+El proyecto también es un proceso de aprendizaje. La forma de trabajo debe respetar estas reglas:
+
+- Actuar como guía/mentor de backend, con explicaciones claras y progresivas.
+- No entregar bloques grandes de código sin explicar su propósito y ubicación.
+- Avanzar paso a paso, validando comprensión y resultados.
+- Explicar conceptos, responsabilidades de cada capa y motivos de diseño.
+- Revisar primero el código real y el contexto antes de proponer cambios.
+- No inventar archivos, funciones, campos, relaciones ni resultados de pruebas.
+- No cambiar el stack ni agregar tecnologías sin consultar y explicar ventajas, desventajas e impacto.
+- No hacer refactorizaciones masivas si el usuario no las pidió.
+- No modificar archivos, bases de datos ni Git sin autorización explícita cuando la acción implique cambios.
+- Antes de un commit/push, revisar exactamente qué archivos y cambios se van a incluir.
+- Mantener el frontend separado del backend por funcionalidad.
+- Preservar las decisiones históricas y explicar cualquier cambio de criterio.
+
+---
+
+## K. Prioridades actualizadas y orden de ejecución
+
+### P0 — Seguridad e identidad
+
+1. Verificar estado real del repositorio, rama y commit.
+2. Revisar `User`, `UserCredential` y `password_hasher.py`.
+3. Diseñar Authentication Service antes de escribirlo.
+4. Definir identificador de acceso, estados de cuenta y errores.
+5. Implementar login y validación de credenciales.
+6. Diseñar JWT y dependencia de usuario autenticado.
+7. Diseñar roles globales y roles por clínica, incluyendo `UserRoleClinic`.
+8. Incorporar reglas de compatibilidad, conflictos de interés y competencias verificadas.
+9. Definir estrategia de aislamiento multi-tenant.
+10. Crear pruebas de autorización positiva y negativa, incluida separación entre clínicas y protección de datos propios.
+
+### P1 — Integridad y auditoría del backend
+
+1. Revalidar hallazgos del diagnóstico estático.
+2. Auditar los contratos Route → Service.
+3. Revisar la cadena Alembic y la creación reproducible del esquema.
+4. Ampliar pruebas de rutas, integridad y migraciones.
+5. Diseñar auditoría de lectura y modificación de información clínica.
+6. Revisar cifrado de datos clínicos y gestión de claves.
+7. Revisar UTC/timezone en los modelos DateTime.
+8. Revisar configuración de producción, Docker y gestión de secretos.
+
+### P2 — Producto Core y salida comercial
+
+1. Precisar el alcance del registro clínico mínimo del Core.
+2. Consolidar la experiencia de agenda y turnos.
+3. Definir frontend por funcionalidades con contratos API estables.
+4. Diseñar la vitrina web del catálogo modular.
+5. Validar interés comercial y pricing antes de desarrollar módulos avanzados.
+
+### P3 — Módulos de expansión
+
+Priorizar por demanda validada, seguridad, regulación, complejidad y retorno. El catálogo de 17 módulos es un backlog estratégico, no un compromiso de construirlos todos en secuencia.
+
+---
+
+## L. Próximo bloque técnico recomendado: diseño de Authentication Service
+
+El siguiente paso técnico debe comenzar con inspección del repositorio y diseño, no con una implementación precipitada.
+
+Secuencia:
+
+```text
+Consultar git status y último commit
+             ↓
+Revisar User y UserCredential reales
+             ↓
+Revisar repository y convenciones actuales
+             ↓
+Definir contrato del Authentication Service
+             ↓
+Definir estados de usuario y respuestas de error
+             ↓
+Diseñar login y JWT
+             ↓
+Diseñar dependencia de usuario autenticado
+             ↓
+Probar en medical_cms_test
+             ↓
+Revisar regresiones
+             ↓
+Documentar el bloque
+             ↓
+Solicitar autorización para Git
+```
+
+No asumir nombres de campos de login ni de estado de usuario hasta revisar los modelos reales. No duplicar `UserCredential` ni volver a implementar Argon2id.
+
+---
+
+## M. Lista de verificación para retomar
+
+- [ ] Leer el HANDOFF histórico y este anexo.
+- [ ] Confirmar rama con `git branch --show-current`.
+- [ ] Consultar `git status`.
+- [ ] Consultar `git log -1 --oneline`.
+- [ ] Verificar Docker con `docker compose ps`.
+- [ ] No exponer secretos ni imprimir `.env`.
+- [ ] Confirmar explícitamente la base de datos antes de ejecutar cualquier comando.
+- [ ] Consultar `alembic current --verbose` desde `backend`.
+- [ ] Revisar los archivos actuales de `User`, `UserCredential` y `password_hasher.py`.
+- [ ] Diseñar Authentication Service con base en el código existente.
+- [ ] Mantener `medical_cms_test` como entorno de pruebas.
+- [ ] No ejecutar migraciones ni operaciones destructivas sin aprobación.
+- [ ] No realizar operaciones Git sin autorización explícita.
+
+---
+
+## N. Registro de hechos recientes y su nivel de certeza
+
+| Fecha / período | Hecho | Naturaleza de la evidencia |
+|---|---|---|
+| 2026-10-29 | Diagnóstico estático del ZIP: rutas, contratos, modelos/migraciones y configuración | Auditoría estática histórica; requiere revalidación. |
+| 2026-11 | Decisiones sobre roles por clínica, múltiples roles, profesional-paciente, auditoría y competencias farmacéuticas | Decisiones de diseño confirmadas en conversaciones; falta implementación técnica. |
+| 2026-11-29 | `UserCredential` y Argon2id incorporados | Implementación reportada y commit asociado. |
+| 2026-11-29 | Migración `c23e62bd046b` aplicada a `medical_cms` | Ejecución reportada; verificar estado real al retomar. |
+| 2026-11-29 | 3 pruebas específicas y 37 pruebas totales aprobadas | Resultados de ejecución reportados; volver a ejecutar tras nuevos cambios. |
+| 2026-11-29 | Backup `medical_cms_pre_user_credentials.dump`, listado de 316 entradas | Backup reportado como verificado; corresponde al estado anterior a la migración. |
+| 2026-11-29 | Commit `916b5` y push a GitHub | Commit y push confirmados por el usuario. |
+
+---
+
+## O. Regla de mantenimiento documental
+
+En futuras conversaciones, cuando se actualice este HANDOFF:
+
+1. No eliminar el contenido histórico por resumirlo.
+2. No reemplazar el documento por una versión corta.
+3. Incorporar avances nuevos en un anexo fechado o en la sección vigente, preservando el registro previo.
+4. Diferenciar explícitamente decisiones, propuestas, implementación reportada y verificación ejecutada.
+5. Mantener las rutas de archivos, nombres de modelos, revisiones Alembic, comandos y resultados tal como fueron comprobados.
+6. Si se detecta una contradicción, dejar constancia y resolverla mediante inspección del código o confirmación del usuario.
+7. No marcar como completada una funcionalidad solo porque fue planificada o discutida.
+
+Fecha de actualización: 30 de noviembre de 2026
+Rama de trabajo: develop
+Estado: Implementación de autenticación JWT completada; revisión previa al commit en curso.
+
+1. Estado de las bases de datos
+
+El proyecto utiliza dos bases de datos PostgreSQL independientes. Esta separación es una decisión establecida de la arquitectura y debe respetarse durante todo el desarrollo.
+
+Base de datos
+
+Propósito
+
+medical_cms
+
+Desarrollo
+
+medical_cms_test
+
+Pruebas automatizadas
+
+Se verificó que el backend ejecutado en Docker está conectado actualmente a medical_cms.
+
+Comando utilizado para comprobarlo:
+
+docker exec -it medical-cms-platform-backend-1 python -c "from app.config.settings import settings; print('Base configurada:', settings.db_name)"
+
+Resultado:
+
+Base configurada: medical_cms
+
+Por lo tanto, las solicitudes realizadas desde Swagger (http://127.0.0.1:8000/docs) utilizan la base de desarrollo mientras se mantenga esta configuración.
+
+Regla importante: no confundir ambas bases ni ejecutar operaciones de prueba sobre una base distinta de la prevista. Las pruebas automatizadas deben mantener su configuración de conexión independiente.
+
+2. Implementación de autenticación y seguridad
+
+Se incorporó un sistema de autenticación basado en JWT para permitir identificar a los usuarios y proteger los endpoints del backend.
+
+2.1. Hash de contraseñas
+
+Se implementó el módulo:
+
+app/security/password_hasher.py
+
+Se utiliza Argon2id mediante argon2-cffi.
+
+Funciones implementadas:
+
+hash_password(): genera el hash de una contraseña.
+
+verify_password(): verifica una contraseña frente a su hash.
+
+password_needs_rehash(): comprueba si el hash necesita actualizarse.
+
+Las contraseñas no se almacenan en texto plano.
+
+2.2. Gestión de credenciales
+
+Se incorporó el modelo UserCredential, separado del modelo global User.
+
+Archivo:
+
+app/models/user_credential_model.py
+
+Características:
+
+Almacena el hash de la contraseña.
+
+Mantiene una relación uno a uno con User.
+
+Utiliza user_id como clave foránea.
+
+La columna user_id tiene una restricción unique=True.
+
+Registra fechas de creación, actualización y cambio de contraseña.
+
+También se incorporó:
+
+app/repositories/user_credential_repository.py
+
+Este repositorio centraliza las operaciones de persistencia de las credenciales.
+
+2.3. Servicio de autenticación
+
+Archivo:
+
+app/services/authentication_service.py
+
+Se implementó authenticate_user(), responsable de:
+
+Buscar al usuario mediante su correo electrónico.
+
+Comprobar que tenga credenciales asociadas.
+
+Verificar la contraseña.
+
+Comprobar que el usuario esté activo.
+
+Actualizar el hash cuando sea necesario mediante el mecanismo de rehash.
+
+Se incorporó la excepción AuthenticationError para gestionar los errores de autenticación.
+
+Los errores de credenciales se presentan con un mensaje genérico para no revelar si un correo existe o si una contraseña es incorrecta.
+
+2.4. Gestión de JWT
+
+Archivo:
+
+app/security/jwt_handler.py
+
+Se implementaron las funciones:
+
+create_access_token(user_id): genera un token de acceso.
+
+decode_access_token(token): valida y decodifica el token.
+
+El token contiene:
+
+sub: identificador del usuario.
+
+iat: fecha de emisión.
+
+exp: fecha de expiración.
+
+Se utiliza la biblioteca PyJWT.
+
+Configuración actual:
+
+Parámetro
+
+Valor
+
+Algoritmo
+
+HS256
+
+Duración del Access Token
+
+30 minutos
+
+Clave secreta
+
+Configurada mediante variable de entorno
+
+La clave secreta no debe incluirse en el repositorio ni en la documentación.
+
+Pendiente para una etapa posterior: implementar un mecanismo de Refresh Tokens. Se había considerado reducir la duración del Access Token a 15 minutos una vez implementada la renovación segura.
+
+2.5. Dependencia de autenticación
+
+Archivo:
+
+app/security/dependencies.py
+
+Se implementó get_current_user(), que permite proteger endpoints mediante una dependencia de FastAPI.
+
+La dependencia:
+
+Comprueba que se haya proporcionado un token Bearer.
+
+Valida y decodifica el JWT.
+
+Extrae el identificador del usuario.
+
+Busca al usuario en PostgreSQL.
+
+Comprueba que exista y esté activo.
+
+Devuelve el usuario autenticado.
+
+Si el token es inválido, está expirado, falta o pertenece a un usuario inactivo, se devuelve HTTP 401.
+
+2.6. Rutas de autenticación
+
+Archivo:
+
+app/routes/auth_routes.py
+
+Se incorporaron los siguientes endpoints:
+
+Método
+
+Endpoint
+
+Función
+
+POST
+
+/auth/login
+
+Autenticar al usuario y generar un Access Token
+
+GET
+
+/auth/me
+
+Obtener los datos del usuario autenticado
+
+El router se registró en app/main.py.
+
+2.7. Esquemas de autenticación
+
+Archivo:
+
+app/schemas/auth_schema.py
+
+Se incorporaron:
+
+LoginRequest: valida correo electrónico y contraseña.
+
+LoginResponse: estructura la respuesta con el Access Token y el tipo Bearer.
+
+CurrentUserResponse: define los datos públicos del usuario autenticado.
+
+3. Pruebas realizadas
+
+3.1. Pruebas automatizadas de autenticación
+
+Archivo:
+
+tests/test_authentication_service.py
+
+Se implementaron seis pruebas:
+
+Usuario inexistente.
+
+Usuario sin credenciales.
+
+Contraseña incorrecta.
+
+Usuario inactivo.
+
+Autenticación correcta.
+
+Actualización del hash cuando necesita rehash.
+
+Resultado: las seis pruebas fueron aprobadas.
+
+3.2. Pruebas automatizadas de JWT
+
+Archivo:
+
+tests/test_jwt_handler.py
+
+Se implementaron tres pruebas:
+
+Creación y decodificación de un Access Token.
+
+Validación de un token inválido.
+
+Rechazo de un token expirado.
+
+Resultado: las tres pruebas fueron aprobadas.
+
+3.3. Pruebas manuales con Swagger
+
+Se verificaron los siguientes escenarios:
+
+Escenario
+
+Resultado
+
+Login con credenciales válidas
+
+Aprobado
+
+Obtención de token JWT
+
+Aprobado
+
+/auth/me con token válido
+
+HTTP 200
+
+/auth/me sin token
+
+HTTP 401
+
+/auth/me con token inválido
+
+HTTP 401
+
+/auth/me con token expirado
+
+HTTP 401
+
+/auth/me con usuario desactivado
+
+Pendiente de completar
+
+Se creó un usuario de prueba:
+
+ID: 2
+Correo: test@medicalcms.com
+
+Este usuario se creó mediante SessionLocal. Como la configuración del backend apuntaba a medical_cms, se considera que fue creado en la base de desarrollo, salvo que la configuración hubiera cambiado durante el proceso.
+
+La prueba pendiente consiste en desactivar temporalmente ese usuario y comprobar que /auth/me devuelva:
+
+{
+  "detail": "Usuario no autorizado"
+}
+
+La prueba anterior devolvió HTTP 200 porque el usuario todavía figuraba como activo.
+
+No se debe considerar esta comprobación aprobada hasta obtener el resultado esperado. Si se modifica el usuario de prueba, debe restaurarse su estado al finalizar.
+
+4. Resultado de la suite completa de pruebas
+
+El 30 de noviembre de 2026 se ejecutó:
+
+python -m pytest -v
+
+Resultado observado:
+
+collected 46 items
+
+Las 46 pruebas aparecen como PASSED en la salida compartida.
+
+Las pruebas abarcan:
+
+Auditoría.
+
+Clínicas.
+
+Asociaciones entre pacientes y clínicas.
+
+Pacientes.
+
+Registros del sistema.
+
+Tenants.
+
+Presentaciones de medicamentos.
+
+Ítems de prescripción.
+
+Autenticación.
+
+JWT.
+
+Credenciales de usuario.
+
+Manejo global de excepciones.
+
+Resultado: 46 pruebas aprobadas, sin fallos visibles en la ejecución compartida.
+
+5. Dependencias y configuración
+
+Se incorporó PyJWT para la gestión de tokens.
+
+También se configuraron los siguientes parámetros en app/config/settings.py:
+
+jwt_secret_key: str
+jwt_algorithm: str = "HS256"
+access_token_expire_minutes: int = 30
+
+La clave secreta debe obtenerse del entorno y mantenerse fuera del control de versiones.
+
+La dependencia de validación de correo electrónico de Pydantic debe mantenerse declarada correctamente en requirements.txt.
+
+6. Estado actual de Git
+
+Repositorio:
+
+medical-cms-platform
+
+Rama:
+
+develop
+
+Remoto:
+
+origin
+https://github.com/tomasg1985/medical-cms-platform.git
+
+La rama develop estaba sincronizada con origin/develop al momento de la última comprobación.
+
+Archivos modificados
+
+backend/app/config/settings.py
+
+backend/app/main.py
+
+backend/app/repositories/user_repository.py
+
+backend/requirements.txt
+
+Archivos nuevos
+
+backend/app/repositories/user_credential_repository.py
+
+backend/app/routes/auth_routes.py
+
+backend/app/schemas/auth_schema.py
+
+backend/app/security/dependencies.py
+
+backend/app/security/jwt_handler.py
+
+backend/app/services/authentication_service.py
+
+backend/create_test_user.py
+
+backend/tests/test_authentication_service.py
+
+backend/tests/test_jwt_handler.py
+
+También aparecen dos archivos auxiliares:
+
+audit_medical_cms_corregido.ps1
+
+docs/history/HANDOFF_completo_actualizado.md
+
+Documentación HANDOFF
+
+Se decidió conservar docs/history/HANDOFF_completo_actualizado.md como documento de referencia actualizado del proyecto.
+
+El contenido existente debe preservarse. Las nuevas decisiones, implementaciones, pruebas y próximos pasos se incorporarán como actualizaciones, sin reemplazar el historial anterior.
+
+En el estado de Git informado, docs/history/HANDOFF.md aparece como eliminado y docs/history/HANDOFF_completo_actualizado.md como archivo nuevo. Se debe revisar esta situación antes del commit para confirmar que el documento actualizado quede versionado correctamente y que no se pierda información histórica.
+
+Revisión de whitespace
+
+La última ejecución de:
+
+git diff --check
+
+detectó espacios sobrantes en:
+
+backend/app/config/settings.py, líneas 29 y 35.
+
+backend/app/repositories/user_repository.py, líneas 16 y 24.
+
+Estos detalles deben corregirse antes de preparar el commit.
+
+7. Próximas tareas antes del commit
+
+El orden de trabajo acordado es:
+
+Completar la prueba manual de usuario desactivado en /auth/me.
+
+Corregir los espacios sobrantes y comprobar el salto de línea final de los archivos afectados.
+
+Volver a ejecutar git diff --check.
+
+Revisar los cambios de código y los archivos nuevos.
+
+Revisar los dos documentos HANDOFF y conservar el documento actualizado sin perder su contenido.
+
+Comprobar que no se incluyan .env, claves secretas, contraseñas, tokens ni archivos locales innecesarios.
+
+Ejecutar nuevamente la suite completa si se realizan cambios en el código.
+
+Preparar el staging con los archivos que correspondan.
+
+Revisar git diff --cached y git diff --cached --check.
+
+Realizar el commit.
+
+Subir los cambios a origin/develop.
+
+El commit debe realizarse únicamente después de completar estas verificaciones.
+
+8. Próxima etapa de desarrollo: RBAC
+
+Una vez cerrado y versionado el bloque de autenticación, el siguiente objetivo será implementar el control de acceso basado en roles (RBAC) multi-clínica.
+
+La arquitectura estratégica del proyecto establece:
+
+Usuarios globales desacoplados de los perfiles profesionales y de pacientes.
+
+Asociaciones entre usuarios y clínicas mediante user_clinics.
+
+Asociaciones entre usuarios y roles mediante user_roles.
+
+Control de acceso según la clínica en la que opera el usuario.
+
+Permisos granulares y aislamiento de información entre clínicas.
+
+El sistema de autenticación JWT constituye la base para identificar al usuario. RBAC será la siguiente capa de autorización: determinará qué puede hacer cada usuario y en qué clínica puede hacerlo.
+
+9. Prioridad general del proyecto
+
+Se mantiene la decisión estratégica de priorizar la finalización del MVP antes de desarrollar los módulos comerciales adicionales.
+
+El Core debe incluir:
+
+Autenticación y autorización multi-clínica.
+
+Gestión de clínicas y usuarios.
+
+Gestión de profesionales.
+
+Ficha básica de pacientes.
+
+Disponibilidad profesional.
+
+Agenda y turnos.
+
+Evolución clínica básica asociada a la consulta.
+
+Los módulos individuales de pago pertenecen a una etapa posterior y se desarrollarán según demanda validada.
+
+Estado de continuidad: autenticación JWT implementada y suite completa de 46 pruebas aprobada. La prueba manual de usuario inactivo en /auth/me y la revisión final de Git siguen pendientes. El próximo hito es cerrar el commit de autenticación en develop y comenzar RBAC.
+
+**Fin del anexo de actualización del 2026-11-30.**

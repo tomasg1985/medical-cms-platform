@@ -42,6 +42,7 @@ from app.routes.system_logs_routes import router as system_logs_router
 from app.routes.audit_log_routes import router as audit_log_router
 from app.routes.tenant_routes import router as tenant_router
 from app.routes.patient_contact_routes import router as patient_contact_router
+from app.routes.auth_routes import router as auth_router
 
 logger = logging.getLogger(__name__)
 
@@ -109,7 +110,7 @@ app.include_router(system_logs_router)
 app.include_router(audit_log_router)
 app.include_router(tenant_router)
 app.include_router(patient_contact_router)
-
+app.include_router(auth_router)
 
 
 @app.get("/")

@@ -13,6 +13,16 @@ class UserRepository:
         user = result.scalar_one_or_none()
         
         return user
+    
+    def get_by_email(self, db: Session, email: str) -> User | None:
+        statement = (
+            select(User)
+            .where(User.email == email)
+        )
+        result = db.execute(statement)
+        user = result.scalar_one_or_none()
+        
+        return user
 
 
     def get_users(self, db: Session) -> list[User]:
